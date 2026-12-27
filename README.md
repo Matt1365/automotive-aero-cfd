@@ -48,6 +48,52 @@ All four meshes share the same refinement levels; only the background cell size 
 * The drag of the stilts themselves, integrated on the fine mesh at 25 deg, is Cd = 0.025. Subtracting it from the mean of the three finest meshes (25 deg) and from the Richardson limit (35 deg) gives 0.294 at 25 deg (experiment 0.285, 3.1 % higher) and 0.260 at 35 deg (experiment 0.257, 1.3 % higher).
 * The extra-fine run at 35 deg needed 7000 iterations before Cd settled (panel b).
 
+## Part 2: turbulence models and flow structure (A1b)
+
+### How the mesh is built
+
+snappyHexMesh works in steps: it refines a uniform background mesh near the body and in the wake and removes the cells inside the body (castellated), moves the points onto the true surface (snapped) and finally adds thin cell layers along the walls.
+
+![Mesh stages](results/ahmed25_mesh_stages.gif)
+
+![Mesh stages](results/fig_a1_mesh_stages.png)
+
+### Turbulence models
+
+Six models were run without stilts, so that the results can be set directly against the experiment.
+
+| Model | Type | Cd at 25 deg | Cd at 35 deg |
+| --- | --- | ---: | ---: |
+| k-omega SST | steady RANS | 0.283 (-0.7 %) | 0.280 (+8.9 %) |
+| realizable k-epsilon | steady RANS | 0.291 (+2.1 %) | 0.252 (-1.9 %) |
+| Spalart-Allmaras | steady RANS | 0.304 (+6.7 %) | 0.319 (+24.1 %) |
+| SSG (Reynolds stress) | steady RANS | 0.272 (-4.6 %) | diverged |
+| SA-IDDES | hybrid RANS-LES | 0.260 (-8.8 %) | 0.250 (-2.7 %) |
+| WALE | wall-modelled LES | 0.272 (-4.6 %) | not run |
+| Experiment (Ahmed et al. 1984) | | 0.285 | 0.257 |
+
+![Model comparison](results/fig_a1b_model_comparison.png)
+
+* No single RANS model is right at both angles. SST matches 25 deg but misses the drag drop at 35 deg; realizable k-epsilon gets both within about 2 %; Spalart-Allmaras overpredicts the drag, most of all at 35 deg.
+* SSG ran only when started from the converged realizable k-epsilon solution. At 25 deg it gives 0.272 with a steady oscillation of plus or minus 0.009; at 35 deg it diverged within a few hundred iterations, also with first-order upwind for the Reynolds stresses and lower under-relaxation.
+* SA-IDDES at 35 deg needed about 15 flow-through times before the drag settled. The average over the first 0.25 s was 0.411; over 0.40 to 0.50 s it is 0.250, within 3 % of the experiment. At 25 deg it gives 0.260, 8.8 % below the experiment.
+
+### Flow fields
+
+Mean velocity on the symmetry plane (realizable k-epsilon): at 25 deg the flow follows the slant and leaves a small recirculation behind the base; at 35 deg it separates at the slant edge and a large wake forms.
+
+![Symmetry plane](results/fig_a1b_flow_symmetry_plane.png)
+
+Streamwise velocity 200 mm behind the body: the 25 deg wake carries the pair of longitudinal side vortices; the 35 deg wake is one large region of reversed flow.
+
+![Wake plane](results/fig_a1b_wake_x200.png)
+
+### Unsteady wake at 35 deg
+
+SA-IDDES, 0.278 to 0.500 s: tracer streaks coloured by speed on the symmetry plane, and streamwise vorticity in two cross-planes behind the body.
+
+![Wake animation](results/ahmed35_iddes_wake_colour.gif)
+
 ## How to run
 
 ```bash
@@ -72,7 +118,7 @@ The geometry is built with CadQuery (`geometry/ahmed.py`); the STL files are inc
 | --- | --- |
 | `geometry/` | Ahmed body script and STL files (25 and 35 deg, with and without stilts) |
 | `cases/` | case generator, turbulence-model settings, run scripts and mesh pictures (ParaView) |
-| `results/` | figures and result tables |
+| `results/` | figures, result tables and animations |
 
 ## References
 
@@ -80,6 +126,12 @@ The geometry is built with CadQuery (`geometry/ahmed.py`); the STL files are inc
 * Lienhart, H. and Becker, S. (2003). Flow and turbulence structure in the wake of a simplified car model. SAE Technical Paper 2003-01-0656. https://doi.org/10.4271/2003-01-0656
 * Menter, F. R. (1994). Two-equation eddy-viscosity turbulence models for engineering applications. AIAA Journal 32(8). https://doi.org/10.2514/3.12149
 * Celik, I. B. et al. (2008). Procedure for estimation and reporting of uncertainty due to discretization in CFD applications. Journal of Fluids Engineering 130(7). https://doi.org/10.1115/1.2960953
+* Shih, T.-H. et al. (1995). A new k-epsilon eddy viscosity model for high Reynolds number turbulent flows. Computers and Fluids 24(3). https://doi.org/10.1016/0045-7930(94)00032-T
+* Spalart, P. R. and Allmaras, S. R. (1992). A one-equation turbulence model for aerodynamic flows. AIAA Paper 92-0439. https://doi.org/10.2514/6.1992-439
+* Speziale, C. G., Sarkar, S. and Gatski, T. B. (1991). Modelling the pressure-strain correlation of turbulence. Journal of Fluid Mechanics 227. https://doi.org/10.1017/S0022112091000101
+* Shur, M. L. et al. (2008). A hybrid RANS-LES approach with delayed-DES and wall-modelled LES capabilities. International Journal of Heat and Fluid Flow 29(6). https://doi.org/10.1016/j.ijheatfluidflow.2008.07.001
+* Nicoud, F. and Ducros, F. (1999). Subgrid-scale stress modelling based on the square of the velocity gradient tensor. Flow, Turbulence and Combustion 62. https://doi.org/10.1023/A:1009995426001
+* Serre, E. et al. (2013). On simulating the turbulent flow around the Ahmed body: a French-German collaborative evaluation of LES and DES. Computers and Fluids 78. https://doi.org/10.1016/j.compfluid.2011.05.017
 
 ## License
 
