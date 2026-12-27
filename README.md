@@ -94,6 +94,38 @@ SA-IDDES, 0.278 to 0.500 s: tracer streaks coloured by speed on the symmetry pla
 
 ![Wake animation](results/ahmed35_iddes_wake_colour.gif)
 
+## Part 3: 3D vortex structures and machine learning (A1c)
+
+![machine learning](https://img.shields.io/badge/machine_learning-Gaussian_process,_LightGBM,_random_forest-2b6cb0)
+
+### Vortices in 3D
+
+Q-criterion iso-surface (Q = 3 x 10^5 1/s^2) of the SA-IDDES run at 35 deg, coloured by speed. The shear layer rolls up at the slant edge and breaks into hairpin-like vortices in the wake.
+
+![3D vortices](results/ahmed35_vortex3d_still.png)
+
+| Over time (0.520 to 0.534 s) | Around the body |
+| --- | --- |
+| ![time](results/ahmed35_vortex3d_time.gif) | ![orbit](results/ahmed35_vortex3d_orbit.gif) |
+
+### Drag surrogate on 500 shapes
+
+The open AhmedML dataset (Ashton et al. 2024, CC BY-SA 4.0) holds 500 variants of the Ahmed body, each simulated with scale-resolving CFD. Five models were trained to predict the drag from six geometry inputs and tested with 5-fold cross-validation:
+
+| Model | R2 | Mean absolute error in Cd |
+| --- | ---: | ---: |
+| Gaussian process (Matern 5/2, one length scale per input) | 0.878 | 0.013 |
+| LightGBM | 0.824 | 0.016 |
+| Random forest | 0.761 | 0.019 |
+| Quadratic ridge regression | 0.674 | 0.025 |
+| Neural network (two layers of 64) | 0.335 | 0.038 |
+
+![ML surrogate](results/fig_ml_gp_surrogate.png)
+
+* With 500 samples the Gaussian process is the most accurate; the neural network does not have enough data.
+* Slant angle is the strongest input, followed by body width and slant length.
+* For the standard body the Gaussian process gives 0.289 at 25 deg (experiment 0.285) but 0.391 at 35 deg (experiment 0.257, own IDDES 0.250). Between about 28 and 36 deg the dataset holds both high-drag shapes, with the flow reattached on the slant, and low-drag shapes, with the flow fully separated. A smooth regression averages over the two branches, so it cannot predict the drag drop at the critical angle. A classifier for the flow regime is the natural next step.
+
 ## How to run
 
 ```bash
@@ -108,6 +140,14 @@ bash cases/run_a1_xfine.sh
 
 # progress of all runs
 bash cases/status.sh
+
+# mesh pictures and 3D vortex views (ParaView, needs a display or xvfb-run)
+pvbatch cases/pv_mesh.py ahmed25_fine
+pvbatch cases/pv_vortex3d.py orbit 3e5
+
+# drag surrogates on AhmedML
+bash cases/get_ahmedml.sh
+python3 cases/ahmedml_surrogate.py
 ```
 
 The geometry is built with CadQuery (`geometry/ahmed.py`); the STL files are included.
@@ -132,6 +172,9 @@ The geometry is built with CadQuery (`geometry/ahmed.py`); the STL files are inc
 * Shur, M. L. et al. (2008). A hybrid RANS-LES approach with delayed-DES and wall-modelled LES capabilities. International Journal of Heat and Fluid Flow 29(6). https://doi.org/10.1016/j.ijheatfluidflow.2008.07.001
 * Nicoud, F. and Ducros, F. (1999). Subgrid-scale stress modelling based on the square of the velocity gradient tensor. Flow, Turbulence and Combustion 62. https://doi.org/10.1023/A:1009995426001
 * Serre, E. et al. (2013). On simulating the turbulent flow around the Ahmed body: a French-German collaborative evaluation of LES and DES. Computers and Fluids 78. https://doi.org/10.1016/j.compfluid.2011.05.017
+* Meile, W. et al. (2016). Non-symmetric bi-stable flow around the Ahmed body. International Journal of Heat and Fluid Flow. https://doi.org/10.1016/j.ijheatfluidflow.2015.11.002
+* Ashton, N. et al. (2024). AhmedML: high-fidelity computational fluid dynamics dataset for incompressible, low-speed bluff body aerodynamics. https://doi.org/10.48550/arXiv.2407.20801
+* Rasmussen, C. E. and Williams, C. K. I. (2006). Gaussian Processes for Machine Learning. MIT Press. https://doi.org/10.7551/mitpress/3206.001.0001
 
 ## License
 
