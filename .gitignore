@@ -1,0 +1,8 @@
+# simulation output and large data stay on the laptop
+runs/
+data/
+report/word/
+results/vortex3d_*/
+__pycache__/
+*.pyc
+.DS_Store
