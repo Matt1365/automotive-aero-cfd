@@ -43,9 +43,9 @@ All four meshes share the same refinement levels; only the background cell size 
 
 ![Mesh study](results/fig_a1_mesh_study.png)
 
-* At 35 deg the drag falls steadily as the mesh is refined. The grid convergence index procedure of Celik et al. (2008), applied to the three finest meshes, gives an observed order of 2.7, a Richardson limit of Cd = 0.285 and a fine-grid uncertainty of 3.3 %.
+* At 35 deg the drag falls steadily as the mesh is refined. The grid convergence index procedure of Celik et al. (2008), applied to the three finest meshes, gives an observed order of 2.8, a Richardson limit of Cd = 0.286 and a fine-grid uncertainty of 3.2 %.
 * At 25 deg the results oscillate. The three finest meshes give Cd = 0.319 with a spread of plus or minus 0.008 (2.6 %).
-* The drag of the stilts themselves, integrated on the fine mesh at 25 deg, is Cd = 0.025. Subtracting it from the mean of the three finest meshes (25 deg) and from the Richardson limit (35 deg) gives 0.294 at 25 deg (experiment 0.285, 3.1 % higher) and 0.260 at 35 deg (experiment 0.257, 1.3 % higher).
+* The drag of the stilts themselves, integrated on the fine mesh at 25 deg, is Cd = 0.025. Subtracting it from the mean of the three finest meshes (25 deg) and from the Richardson limit (35 deg) gives 0.294 at 25 deg (experiment 0.285, 3.1 % higher) and 0.261 at 35 deg (experiment 0.257, 1.4 % higher).
 * The extra-fine run at 35 deg needed 7000 iterations before Cd settled (panel b).
 
 ## Part 2: turbulence models and flow structure (A1b)
@@ -75,7 +75,7 @@ Six models were run without stilts, so that the results can be set directly agai
 ![Model comparison](results/fig_a1b_model_comparison.png)
 
 * No single RANS model is right at both angles. SST matches 25 deg but misses the drag drop at 35 deg; realizable k-epsilon gets both within about 2 %; Spalart-Allmaras overpredicts the drag, most of all at 35 deg.
-* SSG ran only when started from the converged realizable k-epsilon solution. At 25 deg it gives 0.272 with a steady oscillation of plus or minus 0.009; at 35 deg it diverged within a few hundred iterations, also with first-order upwind for the Reynolds stresses and lower under-relaxation.
+* SSG ran only when started from the converged realizable k-epsilon solution. At 25 deg it gives 0.272 with a steady oscillation of plus or minus 0.009; at 35 deg it diverged within 30 iterations, also with first-order upwind for the Reynolds stresses and lower under-relaxation.
 * SA-IDDES at 35 deg needed about 15 flow-through times before the drag settled. The average over the first 0.25 s was 0.411; over 0.40 to 0.50 s it is 0.250, within 3 % of the experiment. At 25 deg it gives 0.260, 8.8 % below the experiment.
 
 ### Flow fields
@@ -124,7 +124,39 @@ The open AhmedML dataset (Ashton et al. 2024, CC BY-SA 4.0) holds 500 variants o
 
 * With 500 samples the Gaussian process is the most accurate; the neural network does not have enough data.
 * Slant angle is the strongest input, followed by body width and slant length.
-* For the standard body the Gaussian process gives 0.289 at 25 deg (experiment 0.285) but 0.391 at 35 deg (experiment 0.257, own IDDES 0.250). Between about 28 and 36 deg the dataset holds both high-drag shapes, with the flow reattached on the slant, and low-drag shapes, with the flow fully separated. A smooth regression averages over the two branches, so it cannot predict the drag drop at the critical angle. A classifier for the flow regime is the natural next step.
+* For the standard body the Gaussian process gives 0.289 at 25 deg (experiment 0.285) but 0.391 at 35 deg (experiment 0.257, own IDDES 0.250). Between about 28 and 36 deg the dataset holds both high-drag shapes, with the flow reattached on the slant, and low-drag shapes, with the flow fully separated. A smooth regression averages over the two branches, so it cannot predict the drag drop at the critical angle. Part 4 separates the two flow regimes.
+
+## Part 4: full report and regime-aware drag surrogate (A1d)
+
+![machine learning](https://img.shields.io/badge/machine_learning-Gaussian_process_classifier_and_regression-2b6cb0)
+
+**Report:** [Flow around the Ahmed body, phase A1 (PDF, 128 pages)](report/automotive_aero_cfd_ahmed_body_report.pdf)
+
+The report collects the whole phase: literature review, theory of the turbulence models and of the numerical method, mesh quality, verification and validation, convergence of every run, lift and surface pressure, mean flow of each model, computing cost, the unsteady and 3D wake, the machine-learning study, the methods that failed and why, open questions for further research, and all case files and scripts in the appendices.
+
+### Surface pressure and mean flow of the models
+
+At 25 deg the flow accelerates around the roof-slant edge to a suction peak of Cp = -2.2 and the side-edge vortex leaves a band of low pressure along the slant; at 35 deg the slant lies in separated flow.
+
+![Surface pressure](results/report/fig_cp_maps.png)
+
+At 35 deg the three steady RANS models disagree on the length of the separated region by a factor of 1.6, and the ranking of the lengths is the inverse of the ranking of their drag.
+
+![Symmetry plane of the models](results/report/fig_sym_models.png)
+
+### Regime-aware surrogate
+
+The lift coefficient separates two flow states in the AhmedML data: between 26 and 38 deg the lift of the shapes falls into two groups with a gap between 0.15 and 0.20. A Gaussian-process classifier predicts the state from the geometry, and one Gaussian-process regression per state predicts the drag.
+
+| Model (5-fold cross-validation, 500 shapes) | R2 | Mean absolute error in Cd | Error between 26 and 38 deg |
+| --- | ---: | ---: | ---: |
+| Single Gaussian process | 0.878 | 0.0128 | 0.0196 |
+| Regime-aware, predicted state | 0.900 | 0.0095 | 0.0144 |
+
+![Regime-aware surrogate](results/report/fig_ml_regime.png)
+
+* The classifier finds the correct state for 95 % of the shapes; the error falls by 26 %.
+* For the standard body at 35 deg the classifier still predicts the high-drag state (switch near 36.5 deg in the data), while the experiment and the own SA-IDDES run show the low-drag state. Near the critical angle the training data, not only the model, decide which branch is predicted.
 
 ## How to run
 
@@ -148,6 +180,7 @@ pvbatch cases/pv_vortex3d.py orbit 3e5
 # drag surrogates on AhmedML
 bash cases/get_ahmedml.sh
 python3 cases/ahmedml_surrogate.py
+python3 cases/ahmedml_regime.py
 ```
 
 The geometry is built with CadQuery (`geometry/ahmed.py`); the STL files are included.
@@ -159,6 +192,7 @@ The geometry is built with CadQuery (`geometry/ahmed.py`); the STL files are inc
 | `geometry/` | Ahmed body script and STL files (25 and 35 deg, with and without stilts) |
 | `cases/` | case generator, turbulence-model settings, run scripts and mesh pictures (ParaView) |
 | `results/` | figures, result tables and animations |
+| `report/` | full report of phase A1 (PDF) |
 
 ## References
 

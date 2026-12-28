@@ -6,3 +6,10 @@ results/vortex3d_*/
 __pycache__/
 *.pyc
 .DS_Store
+
+# working material that stays on the laptop
+report/photos/
+report/listings/
+results/mesh_stages/
+results/mesh_views/
+profile_parts.sh
